@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mindful Eating">
+  <meta name="theme-color" content="#111110">
+  <title>Mindful Eating</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html,body{height:100%;background:#111110;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;font-size:16px;color:#F1EFE8;}
+    .screen{display:none;max-width:390px;margin:0 auto;padding:0 0 env(safe-area-inset-bottom,24px);}
+    .screen.active{display:block;}
+
+    /* TOPBAR */
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,20px) + 16px) 1rem 1rem;}
+    .topbar-title{font-size:22px;font-weight:600;color:#F1EFE8;}
+    .icon-btn{width:40px;height:40px;border-radius:50%;border:0.5px solid #444441;background:#1a1a18;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+    .icon-btn:active{background:#2C2C2A;}
+
+    /* SECTION LABEL */
+    .section-label{font-size:11px;font-weight:500;color:#888780;letter-spacing:0.07em;margin-bottom:8px;padding:0 1rem;}
+
+    /* SEGMENT CONTROL */
+    .seg-wrap{padding:0 1rem;margin-bottom:1.75rem;}
+    .seg{display:flex;background:#1a1a18;border-radius:12px;padding:3px;border:0.5px solid #2C2C2A;}
+    .seg button{flex:1;padding:11px 4px;border:none;background:transparent;border-radius:10px;font-size:15px;font-family:inherit;color:#5F5E5A;cursor:pointer;transition:all 0.15s;}
+    .seg button.active{background:#2C2C2A;color:#F1EFE8;font-weight:500;border:0.5px solid #444441;}
+
+    /* HUNGER LIST */
+    .hunger-wrap{padding:0 1rem;margin-bottom:1.75rem;}
+    .hunger-list{border:0.5px solid #2C2C2A;border-radius:12px;overflow:hidden;}
+    .hunger-row{display:flex;align-items:center;border-bottom:0.5px solid #2C2C2A;cursor:pointer;transition:background 0.12s;}
+    .hunger-row:last-child{border-bottom:none;}
+    .hunger-row.selected{background:#2C2C2A;}
+    .hunger-num{width:52px;min-width:52px;height:52px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:500;color:#5F5E5A;border-right:0.5px solid #2C2C2A;transition:all 0.12s;background:#1a1a18;}
+    .hunger-row.selected .hunger-num{background:#3C3489;color:#CECBF6;border-right-color:#534AB7;}
+    .hunger-text{flex:1;padding:0 14px;font-size:14px;color:#5F5E5A;line-height:1.4;transition:color 0.12s;}
+    .hunger-row.selected .hunger-text{color:#D3D1C7;}
+
+    /* NOTES */
+    .notes-wrap{padding:0 1rem;margin-bottom:1.75rem;}
+    textarea{width:100%;font-family:inherit;font-size:16px;min-height:100px;border-radius:12px;padding:12px 14px;resize:none;border:0.5px solid #2C2C2A;background:#1a1a18;color:#F1EFE8;outline:none;}
+    textarea::placeholder{color:#5F5E5A;}
+    textarea:focus{border-color:#444441;}
+
+    /* SAVE */
+    .save-wrap{padding:0 1rem;}
+    .save-btn{width:100%;padding:15px;font-size:17px;font-weight:500;border-radius:12px;border:0.5px solid #444441;background:#1a1a18;color:#F1EFE8;cursor:pointer;font-family:inherit;}
+    .save-btn:active{transform:scale(0.98);background:#2C2C2A;}
+
+    /* TOAST */
+    .toast-bar{margin:0 1rem 1rem;background:#2C2C2A;border:0.5px solid #444441;border-radius:10px;padding:10px 16px;font-size:14px;color:#D3D1C7;text-align:center;display:none;}
+    .toast-bar.show{display:block;}
+
+    /* HISTORY SCREEN */
+    .hist-topbar{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,20px) + 16px) 1rem 1rem;}
+    .hist-title{font-size:18px;font-weight:600;color:#F1EFE8;flex:1;}
+    .hist-topbar-actions{display:flex;gap:8px;}
+
+    .divider{height:0.5px;background:#2C2C2A;margin:0 1rem 1.25rem;}
+    .filter-section{padding:0 1rem;margin-bottom:1.25rem;}
+    .filter-label{font-size:11px;font-weight:500;color:#888780;letter-spacing:0.07em;margin-bottom:8px;}
+
+    .date-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .date-field{display:flex;flex-direction:column;gap:5px;}
+    .date-field label{font-size:11px;color:#888780;letter-spacing:0.06em;}
+    .date-field input[type=date]{width:100%;background:#1a1a18;border:0.5px solid #2C2C2A;border-radius:10px;padding:10px;font-size:14px;color:#D3D1C7;font-family:inherit;outline:none;color-scheme:dark;}
+    .date-field input[type=date]:focus{border-color:#444441;}
+
+    .type-filter{display:flex;gap:6px;flex-wrap:wrap;}
+    .tf-btn{padding:7px 14px;border-radius:20px;border:0.5px solid #2C2C2A;background:#1a1a18;color:#5F5E5A;font-size:13px;font-family:inherit;cursor:pointer;transition:all 0.12s;}
+    .tf-btn.active{border-color:#534AB7;background:#26215C;color:#CECBF6;font-weight:500;}
+
+    .hlevel-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+    .hl-btn{padding:10px 0;border-radius:10px;border:0.5px solid #2C2C2A;background:#1a1a18;color:#5F5E5A;font-size:15px;font-weight:500;font-family:inherit;cursor:pointer;text-align:center;transition:all 0.12s;}
+    .hl-btn.active{border-color:#534AB7;background:#26215C;color:#CECBF6;}
+
+    .filter-actions{padding:0 1rem;margin-bottom:1.25rem;}
+    .clear-btn{width:100%;padding:10px;font-size:14px;border:0.5px solid #2C2C2A;border-radius:10px;background:transparent;color:#888780;cursor:pointer;font-family:inherit;}
+    .clear-btn:active{background:#1a1a18;}
+
+    .results-count{font-size:12px;color:#888780;padding:0 1rem;margin-bottom:10px;min-height:18px;}
+    .hist-list{padding:0 1rem;}
+
+    .day-label{font-size:13px;font-weight:500;color:#888780;padding-bottom:8px;border-bottom:0.5px solid #2C2C2A;margin-bottom:2px;}
+    .day-block{margin-bottom:1.5rem;}
+    .entry-card{padding:12px 0;border-bottom:0.5px solid #2C2C2A;}
+    .entry-card:last-child{border-bottom:none;}
+    .entry-top{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+    .entry-time{font-size:12px;color:#888780;}
+    .type-pill{font-size:12px;font-weight:500;padding:2px 9px;border-radius:20px;}
+    .type-Before{background:#0C447C;color:#B5D4F4;}
+    .type-After{background:#27500A;color:#C0DD97;}
+    .type-Check-in{background:#633806;color:#FAC775;}
+    .hunger-tag{margin-left:auto;font-size:12px;color:#888780;}
+    .del-btn{background:none;border:none;color:#5F5E5A;font-size:14px;cursor:pointer;padding:2px 6px;font-family:inherit;}
+    .del-btn:active{color:#D3D1C7;}
+    .entry-notes{font-size:14px;color:#D3D1C7;line-height:1.5;}
+    .entry-notes.no-note{color:#5F5E5A;font-style:italic;}
+    .empty{text-align:center;padding:2.5rem 1rem;color:#5F5E5A;font-size:14px;border:0.5px dashed #2C2C2A;border-radius:12px;}
+  </style>
+</head>
+<body>
+
+<!-- LOG SCREEN -->
+<div id="screen-log" class="screen active">
+  <div class="topbar">
+    <span class="topbar-title">Welcome, Alli</span>
+    <div class="icon-btn" onclick="showHistory()">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="7.5" stroke="#888780" stroke-width="1.2"/>
+        <path d="M10 6.5v3.8l2.5 1.5" stroke="#888780" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-bar"></div>
+
+  <div class="section-label">Type</div>
+  <div class="seg-wrap">
+    <div class="seg" id="type-seg">
+      <button onclick="selectType(this,'Before')">Before</button>
+      <button onclick="selectType(this,'After')">After</button>
+      <button onclick="selectType(this,'Check-in')">Check-in</button>
+    </div>
+  </div>
+
+  <div class="section-label">Hunger level</div>
+  <div class="hunger-wrap">
+    <div class="hunger-list" id="hunger-list"></div>
+  </div>
+
+  <div class="section-label">Notes</div>
+  <div class="notes-wrap">
+    <textarea id="f-notes" placeholder="What are you noticing?"></textarea>
+  </div>
+
+  <div class="save-wrap">
+    <button class="save-btn" onclick="saveEntry()">Save entry</button>
+  </div>
+</div>
+
+<!-- HISTORY SCREEN -->
+<div id="screen-history" class="screen">
+  <div class="hist-topbar">
+    <div class="icon-btn" onclick="showLog()">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M11 14L6 9l5-5" stroke="#888780" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <span class="hist-title">History</span>
+    <div class="hist-topbar-actions">
+      <div class="icon-btn" onclick="exportCSV()" title="Export CSV">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <path d="M9 3v9M9 12l-3-3M9 12l3-3" stroke="#888780" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 14h12" stroke="#888780" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-section">
+    <div class="filter-label">Date range</div>
+    <div class="date-row">
+      <div class="date-field">
+        <label>From</label>
+        <input type="date" id="f-from" onchange="applyFilters()">
+      </div>
+      <div class="date-field">
+        <label>To</label>
+        <input type="date" id="f-to" onchange="applyFilters()">
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="filter-section">
+    <div class="filter-label">Type</div>
+    <div class="type-filter">
+      <button class="tf-btn" data-type="Before" onclick="toggleType(this)">Before</button>
+      <button class="tf-btn" data-type="After" onclick="toggleType(this)">After</button>
+      <button class="tf-btn" data-type="Check-in" onclick="toggleType(this)">Check-in</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="filter-section">
+    <div class="filter-label">Hunger level</div>
+    <div class="hlevel-grid" id="hl-grid"></div>
+  </div>
+
+  <div class="filter-actions">
+    <button class="clear-btn" onclick="clearFilters()">Clear all filters</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="results-count" id="results-count"></div>
+  <div class="hist-list" id="hist-container"></div>
+</div>
+
+<script>
+const SCALE = [
+  {n:1, label:'Painfully hungry, dizzy'},
+  {n:2, label:'Irritable, low energy'},
+  {n:3, label:'Strong hunger signals'},
+  {n:4, label:'Beginning to feel hungry'},
+  {n:5, label:'Comfortable, neutral'},
+  {n:6, label:'Pleasantly satisfied'},
+  {n:7, label:'Comfortably full'},
+  {n:8, label:'A bit too full'},
+  {n:9, label:'Uncomfortably full'},
+  {n:10, label:'Painfully full, sick'}
+];
+
+let entries = [];
+let selType = null;
+let selHunger = null;
+let filterTypes = new Set();
+let filterHunger = new Set();
+
+function init() {
+  buildHungerList();
+  buildHLGrid();
+  loadEntries();
+}
+
+function buildHungerList() {
+  document.getElementById('hunger-list').innerHTML = SCALE.map(s =>
+    `<div class="hunger-row" id="hr-${s.n}" onclick="pickHunger(${s.n})">
+      <div class="hunger-num">${s.n}</div>
+      <div class="hunger-text">${s.label}</div>
+    </div>`
+  ).join('');
+}
+
+function buildHLGrid() {
+  document.getElementById('hl-grid').innerHTML = Array.from({length:10},(_,i)=>i+1).map(n =>
+    `<button class="hl-btn" id="hl-${n}" onclick="toggleHL(${n})">${n}</button>`
+  ).join('');
+}
+
+function loadEntries() {
+  try {
+    const stored = localStorage.getItem('mindful_entries');
+    entries = stored ? JSON.parse(stored) : [];
+  } catch(e) { entries = []; }
+}
+
+function persist() {
+  try { localStorage.setItem('mindful_entries', JSON.stringify(entries)); } catch(e) {}
+}
+
+function pickHunger(n) {
+  selHunger = n;
+  SCALE.forEach(s => document.getElementById('hr-'+s.n).classList.toggle('selected', s.n === n));
+}
+
+function selectType(btn, type) {
+  selType = type;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function toggleType(btn) {
+  const t = btn.dataset.type;
+  if (filterTypes.has(t)) { filterTypes.delete(t); btn.classList.remove('active'); }
+  else { filterTypes.add(t); btn.classList.add('active'); }
+  applyFilters();
+}
+
+function toggleHL(n) {
+  const btn = document.getElementById('hl-'+n);
+  if (filterHunger.has(n)) { filterHunger.delete(n); btn.classList.remove('active'); }
+  else { filterHunger.add(n); btn.classList.add('active'); }
+  applyFilters();
+}
+
+function clearFilters() {
+  filterTypes.clear(); filterHunger.clear();
+  document.getElementById('f-from').value = '';
+  document.getElementById('f-to').value = '';
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.hl-btn').forEach(b => b.classList.remove('active'));
+  applyFilters();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function saveEntry() {
+  if (!selType) { showToast('Please select a type'); return; }
+  if (!selHunger) { showToast('Please select a hunger level'); return; }
+  const notes = document.getElementById('f-notes').value.trim();
+  entries.unshift({
+    id: Date.now().toString(),
+    timestamp: new Date().toISOString(),
+    type: selType,
+    hunger_level: selHunger,
+    notes,
+    emotions: null
+  });
+  persist();
+  document.getElementById('f-notes').value = '';
+  selHunger = null;
+  selType = null;
+  SCALE.forEach(s => document.getElementById('hr-'+s.n).classList.remove('selected'));
+  document.getElementById('type-seg').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  showToast('Entry saved');
+}
+
+function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  entries = entries.filter(e => e.id !== id);
+  persist();
+  applyFilters();
+}
+
+function applyFilters() {
+  const from = document.getElementById('f-from').value;
+  const to = document.getElementById('f-to').value;
+  const filtered = entries.filter(e => {
+    const d = e.timestamp.slice(0,10);
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    if (filterTypes.size && !filterTypes.has(e.type)) return false;
+    if (filterHunger.size && !filterHunger.has(e.hunger_level)) return false;
+    return true;
+  });
+  const active = from || to || filterTypes.size || filterHunger.size;
+  document.getElementById('results-count').textContent = active
+    ? `${filtered.length} result${filtered.length !== 1 ? 's' : ''}`
+    : '';
+  renderEntries(filtered);
+}
+
+function fmtTime(iso) { return new Date(iso).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+function fmtDate(iso) {
+  const d = new Date(iso), t = new Date(), y = new Date();
+  y.setDate(y.getDate()-1);
+  if (d.toDateString() === t.toDateString()) return 'Today';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
+}
+
+function cardHTML(e) {
+  return `<div class="entry-card">
+    <div class="entry-top">
+      <span class="entry-time">${fmtTime(e.timestamp)}</span>
+      <span class="type-pill type-${e.type}">${e.type}</span>
+      <span class="hunger-tag">${e.hunger_level}/10</span>
+      <button class="del-btn" onclick="deleteEntry('${e.id}')">✕</button>
+    </div>
+    <div class="entry-notes${e.notes ? '' : ' no-note'}">${e.notes || 'No notes'}</div>
+  </div>`;
+}
+
+function renderEntries(list) {
+  const c = document.getElementById('hist-container');
+  if (!list.length) { c.innerHTML = '<div class="empty">No entries match your filters</div>'; return; }
+  const g = {};
+  list.forEach(e => { const k = fmtDate(e.timestamp); if (!g[k]) g[k] = []; g[k].push(e); });
+  c.innerHTML = Object.keys(g).map(day =>
+    `<div class="day-block"><div class="day-label">${day}</div>${g[day].map(cardHTML).join('')}</div>`
+  ).join('');
+}
+
+function exportCSV() {
+  if (!entries.length) { alert('No entries to export.'); return; }
+  const rows = [['Date','Time','Type','Hunger Level','Notes']];
+  entries.forEach(e => {
+    const d = new Date(e.timestamp);
+    rows.push([
+      d.toLocaleDateString(),
+      d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),
+      e.type,
+      e.hunger_level,
+      `"${(e.notes||'').replace(/"/g,'""')}"`
+    ]);
+  });
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'mindful-eating-log.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function showHistory() {
+  document.getElementById('screen-log').classList.remove('active');
+  document.getElementById('screen-history').classList.add('active');
+  applyFilters();
+}
+
+function showLog() {
+  document.getElementById('screen-history').classList.remove('active');
+  document.getElementById('screen-log').classList.add('active');
+}
+
+init();
+</script>
+</body>
+</html>
